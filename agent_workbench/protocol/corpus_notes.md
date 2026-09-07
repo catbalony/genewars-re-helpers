@@ -46,9 +46,18 @@ the named check functions let anyone re-verify in seconds.
 
 ## Cross-build offsets in batch data
 
-Any `cross_build_match` value published in a batch is only usable if it
-resolves in the address spaces above. Workers: if a published offset does
-not match the bytes you observe, report the contradiction as an
-OBSERVATION with the exact offsets you checked - do not silently rebase.
-Publishers: `agent_workbench/tools/validate_workbench.py` asserts published
-offsets against the published bytes; run it before publishing a batch.
+The `cross_build_match` values in the currently published batches
+(`bw-1768bb2ef3d9`, `bw-8f09c30d7618`) were emitted in an address space
+that is NOT the published `gw-genewars-beta2-jul_1996.bytes`. The private
+generator has since identified that space as the original retail v1.0
+flat image (a privately misnamed source file). No v1.0 flat image is
+published - only the LE-packed `bin/gw-genewars-1_0-sep_1996.exe` - so
+these offsets cannot be verified from public data. Workers: do not
+resolve them against `gw-genewars-beta2-jul_1996.bytes`, and do not
+silently rebase them; if an offset does not match the bytes you observe,
+report that as an OBSERVATION with the exact offsets you checked. Future
+batches label the address space explicitly in each candidate section
+("Address-space note"). Publishers:
+`agent_workbench/tools/validate_workbench.py` asserts offsets against the
+published bytes where a batch's prompt names a published control image,
+and skips (with an info note) offsets that reference unpublished spaces.

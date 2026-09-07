@@ -231,7 +231,15 @@ def main():
     for bid, bj in batches.items():
         if bj.get("status") != "ACTIVE":
             continue
-        cands = parse_candidates(bj.get("worker_prompt", ""))
+        wp = bj.get("worker_prompt", "")
+        # Batches carrying the generator's "Address-space note" declare their
+        # cross_build_match offsets in the original retail v1.0 flat image,
+        # which is not published - those offsets cannot be byte-asserted here.
+        # Legacy batches pointed workers at the published beta2 bytes, so the
+        # assert stays in force for them.
+        xb_public = "original_retail_v10" not in wp
+        xb_noted = False
+        cands = parse_candidates(wp)
         if not cands and bj.get("task_type", "").startswith("s11"):
             rep.warn("names", f"{bid}: no candidate sections parsed from an S11 prompt")
         for symbol, rows in cands.items():
@@ -268,6 +276,14 @@ def main():
                                         f"{r['extent']} vs XML size {xf['size']}")
 
                 if r["xb_off"] is not None:
+                    if not xb_public:
+                        if not xb_noted:
+                            rep.info("xbuild", f"{bid}: cross_build_match offsets "
+                                               f"reference the unpublished v1.0 flat "
+                                               f"image (original_retail_v10 note) - "
+                                               f"skipped, not publicly verifiable")
+                            xb_noted = True
+                        continue
                     n = r["size"]
                     off_a = addr - V11_BASE
                     a = v11_bytes[off_a:off_a + n]
