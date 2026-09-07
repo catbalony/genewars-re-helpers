@@ -19,7 +19,9 @@ Checks, per published batch and across batches:
   xbuild     cross_build_match offsets are asserted against the published beta2
              bytes (exact matches must be exact; relocation-tolerant kinds must
              diff only in dword-shaped runs)
-  collide    the same candidate address offered to different symbols in
+  collide    the same candidate address offered to different symbols (except
+             within one card whose research_contract declares them all as
+             component_members) in
              different ACTIVE batches is rejected
   extents    candidate "extent N" values are compared with the v1.1 XML
              (ADDRESS_RANGE END is inclusive: size = END - START + 1)
@@ -93,14 +95,25 @@ def diff_runs(a, b):
     return runs
 
 
+# The generator discloses, per candidate section, what the public helper
+# corpus already calls each address. A disclosed conflict is the "name under
+# challenge" case this checker's header describes: the worker is shown the
+# contradiction up front, and the label carries no naming authority.
+# Keep this rule in lockstep with tools/agent_workbench/public_gate.py on the
+# private side (the two implementations have drifted before).
+DISCLOSURE = "helper label at this address:"
+
+
 def parse_candidates(prompt):
-    """-> {symbol: [{addr, size, extent, xb_off, xb_kind, occupied_by}]}"""
+    """-> {symbol: [{addr, size, extent, xb_off, xb_kind, occupied_by,
+    disclosed}]}"""
     out = {}
     sections = list(CAND_SECTION.finditer(prompt))
     for k, sec in enumerate(sections):
         body = prompt[sec.end(): sections[k + 1].start() if k + 1 < len(sections)
                       else len(prompt)]
         rows = []
+        disclosed = DISCLOSURE in body
         for m in CAND_LINE.finditer(body):
             xb = m.group(7)
             rows.append({
@@ -110,6 +123,7 @@ def parse_candidates(prompt):
                 "xb_off": None if xb in ("none", "None", "") else int(xb, 16),
                 "xb_kind": m.group(8).strip(),
                 "occupied_by": m.group(10),
+                "disclosed": disclosed,
             })
         out[sec.group(1)] = rows
     return out
@@ -249,12 +263,15 @@ def main():
 
                 pub_name = v11_map.get(addr)
                 xf = xml_function_at(addr)
-                if pub_name and pub_name != symbol and not r["occupied_by"]:
+                exempt = r["occupied_by"] or r["disclosed"]
+                if pub_name and pub_name != symbol and not exempt:
                     rep.fail("names", f"{bid}: {symbol} candidate 0x{addr:X} is "
-                                      f"already `{pub_name}` in the public v1.1 map")
-                elif xf and xf["name"] not in (symbol, pub_name) and not r["occupied_by"]:
+                                      f"already `{pub_name}` in the public v1.1 map "
+                                      f"with no disclosure line")
+                elif xf and xf["name"] not in (symbol, pub_name) and not exempt:
                     rep.fail("names", f"{bid}: {symbol} candidate 0x{addr:X} is "
-                                      f"already `{xf['name']}` in the public v1.1 XML")
+                                      f"already `{xf['name']}` in the public v1.1 XML "
+                                      f"with no disclosure line")
 
                 if r["occupied_by"]:
                     occ = r["occupied_by"]
@@ -310,12 +327,25 @@ def main():
                                                f"({len(runs)} runs, "
                                                f"{sum(l for _, l in runs)}/{n} bytes)")
 
+    # Component-aware injectivity: a GLOBAL_UNSAT component is deliberately
+    # kept in ONE card and its members legitimately share candidate addresses,
+    # so a collision is allowed iff every colliding pair sits in a single batch
+    # whose research_contract declares all of those symbols as component
+    # members. Cross-batch collisions, and undeclared same-batch collisions,
+    # remain failures. Lockstep with private public_gate.py (see above).
     for addr, who in claims.items():
         syms = {s for _, s in who}
-        if len(syms) > 1:
-            rep.fail("collide", f"0x{addr:X} offered to multiple symbols across "
-                                f"ACTIVE batches: "
-                                + ", ".join(f"{s} ({b})" for b, s in who))
+        if len(syms) <= 1:
+            continue
+        bids = {b for b, _ in who}
+        if len(bids) == 1:
+            rc = batches[next(iter(bids))].get("research_contract") or {}
+            members = rc.get("component_members")
+            if isinstance(members, list) and syms <= set(members):
+                continue
+        rep.fail("collide", f"0x{addr:X} offered to multiple symbols across "
+                            f"ACTIVE batches: "
+                            + ", ".join(f"{s} ({b})" for b, s in who))
 
     rep.dump()
     return 1 if rep.fails or (args.strict and rep.warns) else 0
