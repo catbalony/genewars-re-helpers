@@ -17,6 +17,7 @@ here read-only.
 | `worker_prompt` | the EXACT prompt the worker receives, including the mandatory briefing |
 | `evidence_manifest` | named references (`ref`) to public material in this repo; optionally `note` |
 | `output_expectations` | `format` (`markdown`, `text`, `json`) and `notes` |
+| `research_contract` | A8 generation, policy, component members and dispatch blockers; hashed into batch identity |
 | `returns` | filenames under the batch's `returns/` folder that have been allowlisted for publication (empty until then) |
 
 `prompt.txt` in each batch folder is the same text as `worker_prompt`,
@@ -53,6 +54,21 @@ WORKER BRIEFING (mandatory; applies to everything below):
 ```
 
 ## Returns
+
+A8 S11 tasks require a JSON envelope with `batch_id`, `evidence_generation`,
+`proof_policy_version`, `status`, and `response` (which may contain Markdown).
+Copy the generation and policy identifiers from `research_contract` and the
+batch ID from `batch.json`. Manual copy/paste and file-drop remain supported.
+Missing or conflicting identifiers, stale local evidence, and blocked workpacks
+cause quarantine, with raw bytes retained. An operator batch-ID flag cannot
+override a conflicting ID inside the envelope. Legacy S11 packs must be
+regenerated; unbound legacy/raw answers remain preserved for inspection.
+
+An oversized component is one investigation card, never several independently
+solvable assignments. Cards with `dispatch_blockers` are for local inspection
+until their prerequisites are resolved. Historical anchor claims and locally
+evaluated eligible anchors are separate fields. Neither a worker's confidence
+label nor `COMPLETE` status grants naming or promotion authority.
 
 - Responses are returned through the operator (paste/file drop); the
   private side preserves them **byte-for-byte** before any parsing.
