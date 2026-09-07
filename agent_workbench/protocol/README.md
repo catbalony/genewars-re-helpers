@@ -17,9 +17,15 @@ here read-only.
 | `worker_prompt` | the EXACT prompt the worker receives, including the mandatory briefing |
 | `evidence_manifest` | named references (`ref`) to public material in this repo; optionally `note` |
 | `output_expectations` | `format` (`markdown`, `text`, `json`) and `notes` |
+| `returns` | filenames under the batch's `returns/` folder that have been allowlisted for publication (empty until then) |
 
 `prompt.txt` in each batch folder is the same text as `worker_prompt`,
 provided verbatim for convenience.
+
+Note on `batch_id`: the content hash is computed by the private generator;
+the algorithm and hashed field-set are not published, so external parties
+should treat the id as an opaque stable identifier, not something they can
+recompute or verify.
 
 ## Mandatory worker briefing
 

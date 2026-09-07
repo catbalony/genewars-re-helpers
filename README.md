@@ -87,3 +87,20 @@ tools (sorry BinaryNinja fans!).
 
 
 Have a fascinating experience!
+
+# Provenance and rights
+
+* The game executables in `bin/` are Bullfrog Productions /
+Electronic Arts material, included solely to enable
+interoperability-focused reverse engineering and preservation of
+an abandoned 1996 title. All rights remain with their owners;
+material will be removed on request of the rights holder.
+* `s-genewars-1_0-sep_1996.exe` and `s-genewars-1_1-nov_1996.exe`
+are byte-identical - the same setup binary shipped with both
+releases. Both names are kept for provenance.
+* `symbols/gw-genewars-beta2-jul_1996-autogen_ida.c` is Hex-Rays
+decompiler output (generator banner preserved in the file header),
+shared as research notes for symbol recovery.
+* `bin/wdump.exe` is a modified Open Watcom tool. TODO (maintainer):
+link the modified source; the Sybase Open Watcom Public License
+expects source availability for distributed modified binaries.
